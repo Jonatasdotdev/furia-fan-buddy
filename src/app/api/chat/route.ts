@@ -1,13 +1,44 @@
 
 import { NextRequest, NextResponse } from 'next/server'
+import { GoogleGenAI } from '@google/genai'
 
 export async function POST(req: NextRequest) {
-  const { message } = await req.json()
-  
-  if (!message) {
-    return NextResponse.json({ reply: 'Fala aí! Não entendi sua mensagem. Tá tudo bem?' }, { status: 400 })
+  let body: unknown
+  try {
+    body = await req.json()
+  } catch {
+    return NextResponse.json({ reply: 'Mensagem inválida.' }, { status: 400 })
   }
-  
+
+  const message = body && typeof body === 'object' && 'message' in body ? body.message : undefined
+  if (typeof message !== 'string' || !message.trim() || message.length > 1000) {
+    return NextResponse.json({ reply: 'Envie uma mensagem de até 1000 caracteres.' }, { status: 400 })
+  }
+
+  // A chave nunca sai do servidor. Sem configuração, o chat funciona localmente.
+  const apiKey = process.env.GEMINI_API_KEY
+  const model = process.env.GEMINI_MODEL
+  if (apiKey && model) {
+    try {
+      const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: 8000 } })
+      const response = await ai.models.generateContent({
+        model,
+        contents: message.trim(),
+        config: {
+          systemInstruction: 'Você é o FURIA Buddy, um bot torcedor da FURIA e especialista em CS. Responda de forma animada, curta e com informações corretas.',
+          maxOutputTokens: 200,
+        },
+      })
+      const reply = response.text?.trim()
+      if (reply && reply.length >= 5) {
+        return NextResponse.json({ reply })
+      }
+    } catch {
+      // Não registrar credenciais, mensagens de usuários ou detalhes da API externa.
+      console.warn('Gemini indisponível; usando resposta local.')
+    }
+  }
+
   // Converter mensagem para minúsculas 
   const lowerMessage = message.toLowerCase()
   

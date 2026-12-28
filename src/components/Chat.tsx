@@ -1,6 +1,5 @@
 'use client'
 import { useState, useRef, useEffect } from 'react'
-import { GoogleGenAI } from "@google/genai";
 
 export default function Chat() {
   const [messages, setMessages] = useState<{ sender: string; text: string }[]>([])
@@ -9,11 +8,8 @@ export default function Chat() {
   const bottomRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  // Inicializa a API do Google GenAI mover para um env depois
-  const ai = new GoogleGenAI({ apiKey: "AIzaSyAz4fzrCnkws1BzKR3B9qBzfFyPZCHqBk0" });
-  
-  // Sistema de fallback local
-  const getLocalResponse = async (message: string) => {
+  // O servidor decide entre Gemini (se configurado) e resposta local.
+  const getBotResponse = async (message: string) => {
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
@@ -24,43 +20,29 @@ export default function Chat() {
       })
       
       if (!response.ok) {
-        throw new Error('Erro no servidor local')
+        throw new Error('Erro no servidor do chat')
       }
       
       const data = await response.json()
-      return data.reply
+      return typeof data.reply === 'string' && data.reply.trim()
+        ? data.reply
+        : 'Não consegui responder agora. Tente novamente mais tarde. 😢'
     } catch (error) {
-      console.error('Erro no fallback local:', error)
+      console.error('Erro ao consultar o chat:', error)
       return 'Sistema temporariamente indisponível. Tente novamente mais tarde. 😢'
     }
   }
 
   const sendMessage = async () => {
-    if (!input.trim()) return
+    if (!input.trim() || isLoading) return
     const userMessage = { sender: 'user', text: input }
     setMessages((prev) => [...prev, userMessage])
     setInput('')
     setIsLoading(true)
     
     try {
-      const prompt = `Você é o FURIA Buddy, um bot torcedor fanático da FURIA e especialista em CS. Responda de maneira animada, usando gírias e informações corretas e tenta nao fazer texto grande: ${input}`;
-      
-      const response = await ai.models.generateContent({
-        model: "gemini-2.0-flash",
-        contents: prompt,
-      });
-      
-      const botReply = response.text;
-      
-      if (!botReply || botReply.length < 5) {
-        throw new Error('Resposta da IA insatisfatória');
-      }
-      
-      setMessages((prev) => [...prev, { sender: 'bot', text: botReply }]);
-    } catch (error) {
-      console.warn('Erro na IA principal, usando fallback:', error);
-      const fallbackReply = await getLocalResponse(input);
-      setMessages((prev) => [...prev, { sender: 'bot', text: fallbackReply }]);
+      const botReply = await getBotResponse(input)
+      setMessages((prev) => [...prev, { sender: 'bot', text: botReply }])
     } finally {
       setIsLoading(false);
     }
@@ -129,6 +111,7 @@ export default function Chat() {
           className="flex-1 border border-gray-400 rounded-full px-4 py-2 focus:outline-none focus:ring-2 focus:ring-black text-black"
           placeholder="Digite sua mensagem..."
           disabled={isLoading}
+          maxLength={1000}
         />
         <button
           onClick={sendMessage}

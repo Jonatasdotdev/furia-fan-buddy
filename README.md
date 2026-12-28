@@ -5,7 +5,7 @@ FURIA Buddy é um chatbot criado especialmente para os fãs da FURIA Esports! El
 
 ## ✨ Features
 
-- 🎯 Integração com Google GenAI (Gemini 2.0 Flash)
+- 🎯 Integração opcional com Google GenAI (Gemini), somente no servidor
 - 🦁 Fallback local inteligente para respostas rápidas
 - 🎨 Front-end estilizado com TailwindCSS
 - ⚡ Mensagens dinâmicas e carregamento suave
@@ -13,7 +13,7 @@ FURIA Buddy é um chatbot criado especialmente para os fãs da FURIA Esports! El
 
 ## 🛠️ Tecnologias
 
-- Next.js 14
+- Next.js 15
 - React + Hooks (useState, useRef, useEffect)
 - TailwindCSS
 - Google Generative AI (Gemini API)
@@ -24,8 +24,8 @@ FURIA Buddy é um chatbot criado especialmente para os fãs da FURIA Esports! El
 1. Clone o repositório:
 
 ```bash
-git clone https://github.com/seu-usuario/furia-buddy.git
-cd furia-buddy
+git clone https://github.com/Jonatasdotdev/furia-fan-buddy.git
+cd furia-fan-buddy
 ```
 
 2. Instale as dependências:
@@ -34,11 +34,14 @@ cd furia-buddy
 npm install
 ```
 
-3. Crie um arquivo `.env.local` com a sua API key do Google GenAI:
+3. **Opcional:** para usar Gemini localmente, crie um arquivo `.env.local` com uma nova chave e um modelo disponível na sua conta:
 
-```bash
-NEXT_PUBLIC_GENAI_API_KEY=your_api_key_here
+```dotenv
+GEMINI_API_KEY=your_api_key_here
+GEMINI_MODEL=your_model_id_here
 ```
+
+Sem essas variáveis, o chat funciona com as respostas locais, sem precisar de chave. Nunca use o prefixo `NEXT_PUBLIC_` para credenciais nem versione o arquivo `.env.local`. Revogue qualquer chave antiga que tenha sido exposta. Para habilitar Gemini em um site público, configure também limites de uso e proteção contra abuso no servidor antes do deploy.
 
 
 4. Rode o servidor:
@@ -56,19 +59,19 @@ http://localhost:3000
 ## 📚 Estrutura de Pastas
 
 ```
-/components
+/src/components
   Chat.tsx     --> Componente principal do chat
-/pages
+/src/app
   /api
-    chat/route.ts --> API local de fallback
-  index.tsx    --> Página principal com o Chat
+    chat/route.ts --> API do chat e fallback local
+  page.tsx    --> Página principal com o Chat
 /public
   FuriaBuddyicon.png --> Ícone do bot
 ```
 
 ## 💬 Como funciona o fallback local?
 
-Se o bot IA falhar ou demorar, o sistema usa uma API `/api/chat` que reconhece padrões no texto do usuário para gerar respostas categorizadas (CS, loja, torcida, jogadores, história, etc).
+O navegador envia a mensagem à API `/api/chat`. Se Gemini não estiver configurado ou falhar, o servidor reconhece padrões no texto para gerar respostas categorizadas (CS, loja, torcida, jogadores, história, etc). A chave permanece no servidor.
 
 ---
 
